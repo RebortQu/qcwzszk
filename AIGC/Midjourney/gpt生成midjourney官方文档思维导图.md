@@ -1,0 +1,817 @@
+# Midjourney 官方文档思维导图
+
+> 整理日期：2026-10-14  
+> 官方文档范围：[Documentation 分类](https://docs.midjourney.com/hc/en-us/categories/32013335627533-Documentation)下当前 66 篇文章。  
+> 取舍：忽略网站左侧导航，以及登录、点击、筛选、下载、建文件夹等纯网页操作；聚焦核心概念、创作逻辑、参数和 Discord 命令。  
+> 时效提示：官方功能、默认模型、参数兼容性和套餐限制会变化；实际使用前以对应文章最新说明为准。
+
+- Midjourney 官方文档
+  - 一、核心心智模型
+    - Midjourney 是什么
+      - 用 Prompt（提示词）生成图像或视频
+      - 同一提示词每次通常都会产生不同结果
+      - 模型版本、参数、参考图、默认设置共同决定结果
+    - 一次典型的 Discord 图像工作流
+      - `/imagine prompt:你的提示词 --参数`
+      - 得到 4 张初始图组成的网格
+      - `U1`～`U4`
+        - 选择并分离网格中的某张图
+        - V5 及以后通常只是“单独取出”，不是放大，也不消耗 GPU 时间
+        - 旧版本中 `U#` 才是真正的 Upscale
+      - `V1`～`V4`
+        - 围绕相应图片生成一组变体
+        - 差异强弱取决于 Discord 设置中的 Strong / Subtle Variation Mode
+      - `🔄`
+        - Reroll：用原提示词重新生成一组新图
+      - 分离图片后继续处理
+        - `Vary (Subtle)`：细微变化
+        - `Vary (Strong)`：明显变化，但保留主题
+        - `Vary (Region)`：只重绘选区
+        - `Upscale (Subtle)`：放大，尽量保持原样
+        - `Upscale (Creative)`：放大并补充或修正细节
+        - `Zoom Out`：向四周补画，原图内容不变
+        - `Pan`：向指定方向扩展画布
+        - `Animate`：把静态图变成视频
+    - Prompt 的结构
+      - 文本提示词
+        - 描述“最终想看到什么”
+        - 常用维度
+          - 主体：谁或什么
+          - 媒介：照片、油画、铅笔稿、版画、像素艺术等
+          - 环境：室内、城市、森林、海底、月球等
+          - 光线：柔光、霓虹、阴天、影棚光等
+          - 色彩：鲜艳、低饱和、单色、粉彩等
+          - 情绪：平静、忧郁、活泼、紧张等
+          - 构图：特写、肖像、俯视、广角等
+      - 图片提示词与参考图
+      - 参数
+        - 必须放在提示词末尾
+        - 参数前要有空格
+        - 双连字符中间不能有空格
+        - 参数内部不要加逗号、句号等多余标点
+      - 例
+        - `colored pencil illustration of bright orange California poppies --ar 2:3 --s 150`
+
+  - 二、提示词方法
+    - 基础原则
+      - 短而清晰的描述通常比冗长指令更稳定
+      - 使用准确名词和具体形容词
+        - `big` 可换成 `huge`、`gigantic`、`enormous`
+      - 数量要具体
+        - `three cats` 通常比 `cats` 更明确
+      - 优先写想要的内容，而不是在正文里写“不要”
+        - 排除内容使用 `--no`
+      - 细节越少
+        - 模型自由度越高
+        - 结果差异越大
+        - 控制力越弱
+      - 细节越多
+        - 方向更明确
+        - 但过长清单可能让模型顾此失彼
+    - 图中文字
+      - V6 及以后可把目标文字放在英文双引号中
+      - 示例：`a neon sign with the words "Midjourney"`
+      - 必须使用双引号，单引号无效
+      - 短词、短语、拉丁字母成功率更高
+      - 文字不准时可尝试
+        - `--raw`
+        - 降低 `--stylize`
+        - 用 Discord 的 `Vary (Region)` 局部重绘
+    - Multi-Prompt 多段提示词
+      - 用 `::` 将概念拆开处理
+      - `space ship`：作为一个整体概念
+      - `space:: ship`：把“太空”和“船”分开后再组合
+      - 格式
+        - 双冒号左侧不要空格
+        - 双冒号右侧一个空格
+        - 参数仍放整条提示词最后
+      - 兼容性
+        - 支持 V1～V6.1 与相应 Niji 旧版本
+        - 当前 V8 系列不应默认视为支持，以版本兼容表为准
+    - Prompt Weight 文本权重
+      - `space::2 ship`：space 的权重是 ship 的 2 倍
+      - 未写权重时默认为 1
+      - V4 及多数后续旧模型可使用小数权重
+      - 负权重可减少某概念
+        - 所有权重之和必须大于 0
+        - `still life painting:: fruit::-0.5`
+      - `--no fruit` 等价于给 fruit 约 `-0.5` 的权重
+    - Permutation 排列组合
+      - 用花括号批量替换提示词片段
+      - `a {red, green, yellow} bird`
+        - 生成 3 条独立提示词
+      - 参数也可排列
+        - `--ar {1:1, 2:3, 3:5}`
+      - 多组花括号会做笛卡尔组合
+        - `{red, green} bird in the {jungle, desert}` → 4 条
+      - 可嵌套
+      - 花括号内需要保留普通逗号时，在逗号前写反斜杠 `\,`
+      - 仅 Fast / Turbo 模式可用
+      - 单次上限
+        - Basic：4 条
+        - Standard：10 条
+        - Pro / Mega：40 条
+      - 每条都单独消耗 GPU 时间，Discord 会先要求确认
+
+  - 三、图片参考体系
+    - Image Prompt 图片提示词
+      - 作用
+        - 影响内容、构图、色彩等整体视觉要素
+        - 是“灵感与引导”，不是精确复制
+      - 三种用法
+        - 1 张图 + 文本：图像引导，文本补全目标
+        - 多张图、无文本：视觉混合，类似 `/blend`
+        - 多张图 + 文本：同时控制视觉来源与目标细节
+      - Discord 语法
+        - 图片 URL 放在文本提示词开头
+        - 多个 URL 之间用空格分隔
+        - 示例：`URL1 URL2 a cinematic portrait --iw 1.5`
+      - `--iw` Image Weight
+        - 控制图片提示词影响强度
+        - V8.1 / V7：默认 1，范围 0～3
+        - Niji 7：默认 1，范围 0～2
+      - 限制
+        - 单张图片必须配合文本；纯图片提示词至少要两张图
+        - 文件扩展名：`.png`、`.gif`、`.webp`、`.jpg`、`.jpeg`
+        - 参考图裁剪比例最好接近目标比例
+        - 纯图片、无文本时不兼容 `--stylize` 和 `--weird`
+    - Style Reference 风格参考
+      - 作用
+        - 迁移颜色、材质、媒介、纹理、光线等“视觉气质”
+        - 不用于复制人物或物体
+      - Discord 语法
+        - `提示词 --sref 图片URL`
+        - 多张图：`--sref URL1 URL2`
+      - 写法建议
+        - 正文主要描述目标内容
+        - 避免加入与参考图冲突的风格词
+        - 不写“复制这张图的风格”，直接写最终画面
+      - `--sw` Style Weight
+        - 范围 0～1000
+        - 默认 100
+        - 不兼容 Moodboard
+      - Style Reference Code
+        - `--sref 数字代码`
+        - `--sref random`：随机内部风格代码；提交后会转为固定代码
+        - 可同时使用多个风格代码
+        - 图片和代码可组合
+        - Discord 可为每个参考单独加权
+          - `--sref URL1::2 URL2::1 URL3::1`
+      - `--sv` Style Reference Version
+        - V7 图片风格参考有 6 个版本，默认 `--sv 6`
+        - `--sv 4` 可调用较早的 V7 风格参考模型
+        - V6 默认 `--sv 4`，另有 1～3
+        - Moodboard 不兼容 `--sv`
+    - Edit Model 编辑模型
+      - V8.1 / V8.2 的新编辑与参考图模型
+      - 取代 V8.X 中的 Omni Reference、Character Reference 和旧 Retexture 工作流
+      - 三类能力
+        - 用自然语言修改已有图片
+        - 用最多 4 张参考图生成新构图或保持人物/物体一致性
+        - 在编辑器中局部重绘与扩图
+      - Discord 语法
+        - `提示词 --edit 图片URL`
+        - 多张图：`提示词 --edit URL1 URL2 URL3 URL4`
+      - 提示方式
+        - 可写传统“目标画面描述”
+        - 也可写直接指令，如“从正面展示这张图”
+      - 比例
+        - 默认尝试匹配第一张参考图
+        - 可用 `--ar` 覆盖
+      - 可与 Image Prompt、Style Reference、Moodboard、Personalization、`--hd` 配合
+      - `--raw` 可减少模型额外发挥
+      - 当前不兼容
+        - `--tile`
+        - Edit Model 结果不兼容 Remix
+    - Omni Reference 全能参考（旧代）
+      - V7 专用；V8.X 改用 Edit Model
+      - 用于把人物、物体、载具或非人类生物带入新画面
+      - Discord 语法：`提示词 --oref 图片URL`
+      - 一次只能使用 1 张 Omni Reference
+      - `--ow` Omni Weight
+        - 范围 1～1000
+        - 默认 100
+        - 一般建议低于 400，过高可能不稳定
+      - 限制
+        - GPU 时间约为普通 V7 图像的 2 倍
+        - 不兼容 Pan、Zoom Out、Vary Region、Fast、Draft、Conversational、`--q 4`
+      - 可与 Style Reference、Image Prompt、Personalization、Moodboard 组合
+    - Describe 图生文
+      - 分析上传图片，返回 4 条提示词建议
+      - 不是精确复刻工具；同一图片重复 Describe 会得到不同建议
+      - Discord 命令：`/describe`
+        - 可上传文件或提供链接
+        - 数字按钮运行单条建议
+        - `🎉 Imagine all` 运行全部 4 条
+        - 刷新按钮重新生成 4 条建议
+    - `/blend` 图片混合
+      - 合并 2～5 张图片，不接受文本提示词
+      - 默认 1:1，可选 2:3 竖图或 3:2 横图
+      - 想加入文本或超过 5 张图时，用 `/imagine` + 多个 Image Prompt
+      - Discord 单文件默认上传上限 25 MB；Nitro 可能更高
+    - 外部图片的共同责任
+      - 必须拥有使用这些图片所需的权利与许可
+      - 不得滥用真实人物图片进行骚扰、侮辱、欺骗或性化深伪
+      - 所有输入、生成和分享内容由用户负责
+
+  - 四、主要生成参数
+    - 参数速查
+      - 比例：`--aspect` / `--ar`
+      - 多样性：`--chaos` / `--c`
+      - 排除：`--no`
+      - 个性化：`--profile` / `--p`
+      - 质量：`--quality` / `--q`
+      - 重复：`--repeat` / `--r`
+      - 随机种子：`--seed`
+      - 公开/隐身：`--public` / `--stealth`
+      - 原始模式：`--raw`
+      - 风格化：`--stylize` / `--s`
+      - 风格参考：`--sref`
+      - 风格权重：`--sw`
+      - 风格参考版本：`--sv`
+      - 平铺图案：`--tile`
+      - 模型版本：`--version` / `--v`
+      - 草稿：`--draft`
+      - 怪异度：`--weird` / `--w`
+      - 速度：`--fast`、`--relax`、`--turbo`
+      - 图片权重：`--iw`
+      - 动漫模型：`--niji`
+      - Edit Model：`--edit`
+      - Omni Reference：`--oref`、`--ow`
+      - 图像分辨率：`--sd`、`--hd`
+      - 视频：`--video`、`--motion low|high`、`--loop`、`--end`、`--bs`
+    - `--ar` / `--aspect` 画面比例
+      - 默认 1:1
+      - 例：`--ar 16:9`、`--ar 9:16`
+      - 宽大于高 → 横图；高大于宽 → 竖图
+      - 不能使用小数
+        - 1.39:1 应写成 139:100
+      - 它描述形状，不等于最终像素尺寸
+      - 极端比例属于实验性结果
+      - 图片尺寸可自动约分
+        - 1920:1080 会简化为 16:9
+    - `--c` / `--chaos` 多样性
+      - 范围 0～100
+      - 默认 0
+      - 越高，同一网格中 4 张图彼此差异越大
+      - 过高可能偏离提示词、变得不可预测
+    - `--no` 排除项
+      - 示例：`still life gouache painting --no fruit, apple, pear`
+      - 模型会把词逐个理解
+        - `--no modern clothing` 可能被拆成 “no modern” 和 “no clothing”
+        - 更稳妥的做法是正面写明想要哪种衣服
+    - `--s` / `--stylize` 风格化
+      - 当前常见范围 0～1000，默认 100
+      - 低值：更忠实文字、更少模型审美介入
+      - 高值：更艺术化，但可能偏离细节
+    - `--raw` Raw Mode
+      - 减少 Midjourney 自动附加的审美与创意发挥
+      - 简短提示词常更写实
+      - 详细提示词更容易精确控制
+      - 兼容 V5.1 及以后版本
+    - `--w` / `--weird` 怪异度
+      - 默认 0，最高 3000
+      - 增加非常规、实验性和意外性
+      - 与 Seed 不能完全稳定配合
+    - `--q` / `--quality` 质量
+      - 控制初始生成所用 GPU 时间与细节/纹理
+      - 仅影响第一组图，不影响后续变体、局部重绘、扩图或放大
+      - 具体可用值依模型版本而变
+      - V7 文档值：默认 1，可用 1、2、4；GPU 时间约成比例增长
+      - V7 中输入 `--q 3` 会自动转成 `--q 4`
+      - `--q 4` 不兼容 Omni Reference
+    - `--seed` 随机种子
+      - 整数范围：0～4294967295
+      - 用途：在测试不同提示词或参数时固定起始噪声，便于对照
+      - 不是保存风格、角色或外观的方法
+      - 跨时间、跨模型、跨设置不保证重现
+      - Turbo 模式下种子锁定不可靠
+      - V8.X 官方称相同 Seed 的起点“99% identical”，但仍不等于像素级复现
+      - Discord 获取 Seed
+        - 给自己的结果添加普通信封反应 `✉️`
+        - Bot 会把 Seed 和 Job ID 私信给你
+    - `--r` / `--repeat` 重复生成
+      - 对同一提示词运行多次，每次仍产生独立结果
+      - 仅 Fast / Turbo 可用
+      - 范围随套餐变化
+        - Basic：2～4
+        - Standard：2～10
+        - Pro / Mega：2～40
+      - Discord 会先确认次数
+      - 完成后参数会从结果提示词中移除
+    - `--tile` 无缝平铺
+      - 生成一个边缘可连续衔接的单元格
+      - 适合壁纸、布料、重复纹样
+      - 输出只是单个 tile，需要外部平铺预览
+      - 放大常会破坏无缝性，不建议 Upscale
+    - 速度模式
+      - `--turbo`
+        - 最快，GPU 消耗通常最高
+      - `--fast`
+        - 使用月度 Fast GPU 时间
+      - `--relax`
+        - 排队较慢，是否可用取决于套餐和任务类型
+        - Basic 不提供 Relax
+
+  - 五、模型、尺寸与放大
+    - 版本概念
+      - 不同版本是不同生成模型
+      - 它们对文字、风格、细节和参数的解释不同
+      - Discord 指定版本：`--v 版本号`
+      - 2026-10-14 文档所列默认版本：V8.2
+    - 主要现行/近代版本
+      - V8.2
+        - 2026-07-24 成为默认
+        - 强调审美、图像质量与 Personalization
+        - 引入新的 Edit Model 工作流
+      - V8.1
+        - 速度显著提升，提示词遵循与小细节更好
+        - 支持 SD 与 HD
+      - V7
+        - 更丰富纹理、更连贯的身体、手部和物体
+        - 引入 Draft Mode 与 Omni Reference
+      - V6.1
+        - 细节、纹理和速度较 V6 提升
+      - V6
+        - 长提示词准确度、连贯性、图片提示与 Remix 能力增强
+      - Niji 7
+        - 面向东方/动漫审美
+        - 线条更清晰，提示词理解更字面、更连贯
+        - Discord 参数：`--niji 7`
+    - 图像尺寸与分辨率
+      - Aspect Ratio 是比例，不是像素尺寸
+      - V8.2 默认 1:1
+        - SD：1024 × 1024 px
+        - HD / Upscaled：2048 × 2048 px
+      - 常见 V8.2 尺寸
+        - 4:3：SD 1232 × 928；HD 2464 × 1856
+        - 2:3：SD 896 × 1344；HD 1792 × 2688
+        - 16:9：SD 1456 × 816；HD 2912 × 1632
+      - HD 图已是高尺寸，当前不能再放大
+      - 网页或屏幕显示重点是像素数量，而不是文件中标记的 72 DPI
+      - 打印通常以约 300 DPI 作为高质量目标
+        - 2048 px ÷ 300 DPI ≈ 6.8 英寸
+    - Upscale
+      - Subtle
+        - 尺寸翻倍
+        - 尽量保持原图
+      - Creative
+        - 尺寸翻倍
+        - 添加或修正细节
+        - 多次运行可得到略有不同的结果
+      - 放大会消耗 GPU 时间，可能约为初始生成的 2 倍
+    - Draft Mode
+      - 用于快速原型和低成本试验
+      - 参数：`--draft`
+      - V8.1 / V8.2
+        - 一次生成 24 张 512 × 512 草稿
+        - 每次提示词约 0.4 GPU 分钟
+        - 文档明确说明当前只在网站可用，不在 Discord 可用
+      - V7
+        - 一次 4 张，约为标准 V7 一半 GPU 成本
+    - Conversational Mode
+      - 用自然语言或语音与 AI 对话，由 AI 代写提示词
+      - 可引用 `image 1`、`image 2` 等继续变体
+      - 文字会话可单独使用；语音会话要求 Draft Mode
+      - 属于网站创作概念，不是 Discord 斜杠命令
+
+  - 六、修改与扩图
+    - Variations / Vary
+      - Subtle
+        - 小范围、细节级变化
+      - Strong
+        - 更明显地改变布局与视觉表现
+        - 仍保留原图核心主题
+      - Discord
+        - 初始网格：`V1`～`V4`
+        - 单图：`Vary (Strong)` / `Vary (Subtle)`
+    - Remix
+      - 在生成变体、Vary Region、Pan、Reroll 时修改原 Prompt 和参数
+      - Discord 开关
+        - `/prefer remix`
+        - 或 `/settings` → `Remix Mode`
+      - 变体按钮使用设置中的默认 Strong / Subtle 模式
+      - 修改后的参数必须彼此兼容
+      - 直接用 Remix 改比例会拉伸，不会智能补画
+        - 真正改变画布应使用 Zoom Out、Pan 或 Editor
+    - Pan
+      - 向单一方向扩展画布并补充内容
+      - 不改动原图核心区域
+      - Discord：分离图片后使用方向箭头
+      - Remix 开启时可同时修改提示词
+      - 文档当前注明：Discord 中仅 V8.1 SD 图提供 Pan；实际兼容性以界面按钮为准
+    - Zoom Out
+      - 在四周补画，让镜头“后退”
+      - 不改变原图内容，也不会增加最终像素尺寸，只改变画面中原图所占比例
+      - 范围 1.0～2.0
+      - Discord 按钮：`Zoom Out 1.5X`、`Zoom Out 2X`、`Custom Zoom`
+      - Custom Zoom 可在 Remix 中改提示词或比例
+      - Zoom=1 + 新 `--ar` 可只改变比例
+      - 非方图可用 `Make Square`
+      - 文档当前注明：Discord 中仅 V8.1 SD 图提供 Zoom Out
+    - Vary Region / Inpainting
+      - 只重绘所选区域，其余区域尽量保持不变
+      - 适合修错、加物体、改局部
+      - Discord 当前用于 V8.2 SD 图，内部仍可能调用 V6.1 工作流
+      - 开启 Remix 后可为选区重写 Prompt
+      - 选区原则
+        - 大选区：上下文更多，变化也更大
+        - 小选区：变化细微，但上下文可能不足
+        - 多处修改时，一次改一处更稳
+      - 兼容参数
+        - chaos、生成速度、image weight、no、stylize、style、version、video、weird
+
+  - 七、Personalization、Moodboard 与风格系统
+    - Personalization 个性化
+      - 通过用户选择/喜欢的图片学习个人审美
+      - V6 及以后兼容
+      - Discord：`--p`
+        - 使用默认个性化配置
+      - 指定配置：`--p pID`
+        - 提交后会转成该配置当前的固定 code
+      - 可建立多个不同审美的 Profile
+      - Profile 会随新增偏好继续变化，旧 code 仍代表旧版本
+      - Discord 历史代码：`/list_personalize_codes`
+      - `--stylize` 同时控制个性化强度
+        - 低值：个性化影响小
+        - 高值：个性化影响大
+    - Moodboard 情绪板
+      - 用一组人工挑选的图片定义项目级风格
+      - 比单张 Style Reference 覆盖的审美范围更广
+      - 也是 Personalization 的一种
+      - Discord：`--p mID` 或 `--p code`
+      - 可同时使用多个 Moodboard / Profile
+      - 不兼容 `--sw` 和 `--sv`
+      - `--stylize` 控制 Moodboard 风格影响程度
+    - Style Creator
+      - 通过连续选择喜欢/不喜欢的样图，生成自定义 `--sref` 代码
+      - 通常 5～10 轮趋于稳定，10～15 轮继续精修，15 轮以后变化较小
+      - 可把多个风格代码同时使用，但它们不会真正合并，而是并行生效
+      - 创建过程只在网站进行；生成出来的 `--sref` 代码可在 Discord 使用
+    - 三者区别
+      - Style Reference
+        - 单张或少量图的具体视觉气质
+      - Moodboard
+        - 一组图形成的较宽审美范围
+      - Personalization Profile
+        - 根据长期偏好形成的个人风格
+
+  - 八、视频生成
+    - 基础逻辑
+      - 以一张图片作为首帧，文本 Prompt 可选
+      - 初始时长 5 秒
+      - 每次 Extend 增加 4 秒
+      - 最多扩展 4 次，总长 21 秒
+    - Discord 生成自己的图片为视频
+      - `图片URL 可选文本 --video`
+      - 图片必须先在线托管
+    - 把 Midjourney 图像变成视频
+      - 先用 `U1`～`U4` 分离图片
+      - 选择 `Animate (Low motion)` 或 `Animate (High motion)`
+      - 旧结果看不到 Animate 按钮时可用 `/show` 刷新
+    - 视频专用参数
+      - `--motion low`
+        - 默认
+        - 静态场景、慢镜头、轻微人物动作倾向更强
+      - `--motion high`
+        - 更大镜头运动和人物动作
+        - 更容易出现不真实或故障动作
+      - `--raw`
+        - 减少模型自动发挥，加强文字对运动的控制
+      - `--loop`
+        - 首帧复用为尾帧，形成循环
+      - `--end 图片URL`
+        - 指定不同尾帧
+      - `--bs 1|2|4`
+        - 一次生成的视频数量
+      - `--video`
+        - 在 Discord 启动图生视频
+    - Batch 与 GPU 成本
+      - SD
+        - 4 个：8 分钟
+        - 2 个：4 分钟
+        - 1 个：2 分钟
+      - HD
+        - 4 个：26 分钟
+        - 2 个：13 分钟
+        - 1 个：7 分钟
+    - Extend
+      - 分离视频后使用 `Extend (Low motion)` / `Extend (High motion)`
+      - 开启 Remix 后可在扩展前改提示词
+      - 每次扩展的 GPU 成本与初始视频相同
+    - 分辨率
+      - SD：约 480p
+      - HD：约 720p，仅 Standard / Pro / Mega 且 Fast Mode
+      - 视频比例由首帧决定，模型可能轻微调整比例
+      - 例
+        - 1:1 → SD 624 × 624；HD 960 × 960
+        - 16:9 → SD 832 × 464；HD 1280 × 720
+    - 套餐/模式
+      - 所有套餐可在 Fast Mode 生成视频
+      - 仅 Pro / Mega 可在 Relax Mode 生成视频，且仅 SD
+    - 兼容性
+      - 视频只兼容视频参数：`--motion`、`--raw`、`--loop`、`--end`、`--bs`
+      - 不能把 Image Prompt、Style Reference、Edit Model Reference 当作视频参考类型继续叠加
+
+  - 九、Discord 命令总表
+    - 生成与分析
+      - `/imagine`
+        - 用 Prompt 生成图片
+      - `/blend`
+        - 混合 2～5 张图片
+      - `/describe`
+        - 从图片生成 4 条提示词建议
+      - `/shorten`
+        - 分析长提示词并给出精简建议
+      - `/synonyms`
+        - 在官方服务器中查找相关词和近义表达
+    - 状态、账户与帮助
+      - `/info`
+        - 查看账户、套餐、续费日、可见性、剩余 Fast 时间、累计用量、队列与运行任务
+        - 面板只有自己可见
+      - `/userid`
+        - 获取 Midjourney User ID
+      - `/subscribe`
+        - 生成个人账户页面的私密链接
+      - `/help`
+        - 基础帮助与提示
+      - `/ask`
+        - 向 Midjourney Bot 提问
+      - `/docs`
+        - 在官方服务器快速获取文档主题链接
+      - `/faq`
+        - 在官方服务器获取常见 Prompt Craft FAQ
+      - `/invite`
+        - 获取 Midjourney Discord 服务器邀请链接
+    - 设置与复用
+      - `/settings`
+        - 打开个人设置面板
+        - 设置模型版本、Raw、Stylize、Personalization、公开/隐身、Remix、变体强弱、速度模式
+        - 网页与 Discord 设置同步
+      - `/prefer suffix`
+        - 为每条提示词自动附加文本或参数
+        - 参数必须位于 suffix 末尾
+        - 空值提交可清除 suffix
+      - `/prefer option set`
+        - 创建、修改、删除自定义选项集
+        - 示例：把 `--chaos 5 --aspect 2:3` 定义成 `--mine`
+      - `/prefer option list`
+        - 查看选项集
+      - `/prefer remix`
+        - 开关 Remix Mode
+      - `/prefer variability`
+        - 切换 `V#` 按钮的 Strong / Subtle 变体模式
+      - `/list_personalize_codes`
+        - 查看个性化 Profile 的历史代码
+      - `/list_tuners`
+        - 查看旧 Style Tuner 列表
+    - 速度与可见性
+      - `/fast`：切换 Fast Mode
+      - `/relax`：切换 Relax Mode
+      - `/turbo`：切换 Turbo Mode
+      - `/public`：Pro / Mega 切换公开模式
+      - `/stealth`：Pro / Mega 切换 Stealth Mode
+    - 结果恢复与定位
+      - `/show`
+        - 用 Job ID 在当前频道重新显示自己的生成结果
+        - 用途
+          - 找回结果
+          - 把结果移动/展示到另一个频道
+          - 刷新旧结果以显示后来新增的按钮
+        - 只能用于自己的图片
+      - Job ID 获取
+        - 给结果加普通信封 `✉️` 反应
+        - Bot 私信中会同时提供 Job ID 和 Seed
+    - 社区参与
+      - `/daily_theme`：开关 Daily Theme 频道提醒
+      - `/feedback`：提交建议并评价他人建议
+    - 已弃用命令
+      - `/private` → 改用 `/stealth`
+      - `/pixels`
+      - `/idea`
+
+  - 十、Discord 按钮、表情与素材托管
+    - 网格编号
+      - 从左上到右下依次为 1、2、3、4
+      - `U1/V1` 对应左上
+      - `U2/V2` 对应右上
+      - `U3/V3` 对应左下
+      - `U4/V4` 对应右下
+    - 表情反应
+      - `✉️` 普通信封
+        - 只对自己的结果有效
+        - 将完成结果发送到私信
+        - 附带 Seed 与 Job ID
+        - 网格会把 4 张图分别发送
+      - `❌` 红叉
+        - 生成中：取消任务
+        - 生成完成：移入垃圾箱并从 Discord、Create、Organize、Archive 视图移除
+        - “移入垃圾箱”不等于永久删除，也不等于隐私保护
+        - 可用 `/show` 在 Discord 恢复显示
+    - 图片 URL 托管
+      - 在私信或私人服务器上传本地图片，避免公开曝光
+      - 文件必须真正发送完成，未发送的本地 `blob URL` 无效
+      - Discord 中复制 Image Address / Media Link，而不是 Message Link
+      - 图片 URL 通常放在 `/imagine` 的提示词开头
+    - 私信与私人服务器
+      - 所有订阅者都可私信 Bot 创作
+      - 私信只是减少频道噪声，不代表作品在 Midjourney 网站上私密
+      - 私人服务器中每个使用 Bot 的人都需要自己的订阅
+      - 即使在私人服务器，作品默认仍可能公开；需要 Stealth 才尽量不发布
+
+  - 十一、可见性、权利与安全边界
+    - 默认公开
+      - Midjourney 是 open-by-default 社区
+      - 公共内容通常可被查看与 Remix
+      - 私信和私人 Discord 服务器并不自动让作品私密
+      - Stealth 只对 Pro / Mega 提供
+      - 即使开 Stealth，在共享 Discord 聊天室生成的内容仍能被该聊天室成员看到
+    - 内容权利（概念摘要，不构成法律意见）
+      - 在适用法律允许的最大范围内，用户拥有自己生成的 Assets
+      - 例外
+        - 年收入超过 100 万美元的公司及其员工，需要 Pro 或 Mega 才拥有生成资产
+        - 放大他人的图片，权利仍属于原创作者
+        - 还要遵守第三方权利和服务条款
+      - 用户授予 Midjourney 对输入与生成内容的全球、永久、非独占、免版税等许可
+      - 用户对输入、生成、发布和第三方权利负责
+    - 社区四条主规则
+      - 友善并尊重他人
+      - 只允许 SFW 内容
+      - 谨慎分享，禁止误导、诈骗、政治竞选操纵等用途
+      - 禁止未授权自动化和第三方应用
+    - 自动化限制
+      - Midjourney 通常不提供公开 API
+      - 禁止脚本化或自动化操作服务，除非得到明确授权
+      - 一人一账号，不得共享、转售或重新分发服务访问权
+    - 外部图片与真实人物
+      - 必须拥有使用权
+      - 不得制作可用于骚扰、诽谤、伤害或欺骗的真实人物内容
+      - 编辑器和视频也受同样规则约束
+    - 数据与删除
+      - Midjourney 可能收集用户名、提示词、上传图片、公开聊天、IP、账单和联系信息等
+      - Discord 上的数据由 Discord 控制
+      - 官方称不出售个人数据
+      - 账户删除请求有 7 天反悔期，成功提交后通常在 30 天内删除关联数据
+    - 真实性验证
+      - 原始 Midjourney 图像文件含隐藏 ID 标记
+      - 官方验证工具可检查
+        - 确认为 Midjourney 生成
+        - 元数据不匹配/疑似篡改
+        - 未找到标记
+      - “未找到标记”不能证明不是 Midjourney 生成
+        - 截图、编辑、社交平台压缩常会移除标记
+    - 训练数据公开说明
+      - 官方声明数据来源包括
+        - 公开网络与公开资料库
+        - 第三方数据与用户数据
+        - 内部生成/标注与合成数据
+      - 规模为数十亿级图像、文本和视听内容
+      - 处理包括去重、低质量过滤、安全过滤、隐私处理、分类
+      - EU 公共摘要还说明使用公开爬取、商业授权/第三方私有数据、用户交互数据和合成数据
+
+  - 十二、Legacy 旧功能速览
+    - 旧模型
+      - Niji 6、V5.2、V5.1、V5、Niji 5、V4、Niji 4、V1～V3、Test/Testp、旧 `--hd`
+      - 老版本有不同的参数范围、比例上限和放大器
+    - Niji 5 风格
+      - `--style cute`
+      - `--style expressive`
+      - `--style original`
+      - `--style scenic`
+    - 旧 Character Reference
+      - `--cref 图片URL`
+      - `--cw` 控制参考细节范围
+      - V6 功能；V7 被 Omni Reference 取代，V8.X 再被 Edit Model 取代
+    - 旧 Stop
+      - `--stop 10～100`
+      - 提前结束生成，结果更柔和、细节更少
+      - 兼容 V6 及更早版本
+    - Style Tuner
+      - `/tune` 已失效，不能新建
+      - `/list_tuners` 仍可查看旧 Tuner
+      - 旧 `--style code` 仍可使用
+    - Remaster
+      - 旧版放大图可用 `Remaster` 按钮自动 Remix 到 V5.2
+    - 旧参数与废弃参数
+      - 旧：`--test`、`--testp`、`--creative`、`--sameseed`、`--uplight`、`--upbeta`、`--cref`、`--cw`、`--stop`
+      - 废弃：`--width`、`--height`、旧义 `--fast`、`--vibe`、`--upanime`、`--hq`、`--newclip`、`--nostretch`、`--old`、`--upbeta`
+    - Rooms
+      - 网站 Rooms 已于 2026-02-26 停止；协作与社交转向 Discord
+
+  - 十三、Discord 实用模板
+    - 基础图像
+      - `/imagine prompt:cinematic portrait of an astronaut, soft rim light --ar 2:3 --s 150`
+    - 排除元素
+      - `/imagine prompt:minimalist product photo of a glass bottle --ar 4:5 --no text, logo, watermark`
+    - 图片提示词
+      - `/imagine prompt:URL a futuristic city at dawn --iw 1.5 --ar 16:9`
+    - 风格参考
+      - `/imagine prompt:a quiet mountain village in winter --sref URL --sw 250 --ar 3:2`
+    - 风格代码
+      - `/imagine prompt:editorial fashion portrait --sref 123456789 --sw 150`
+    - 多个风格参考加权
+      - `/imagine prompt:a ceramic tea set --sref URL1::2 URL2::1 --sw 200`
+    - Edit Model
+      - `/imagine prompt:turn this character to face the camera --edit URL --raw --ar 2:3`
+    - V7 Omni Reference
+      - `/imagine prompt:cinematic illustration of a traveler in a desert --oref URL --ow 150 --v 7`
+    - 个性化 / Moodboard
+      - `/imagine prompt:a calm reading room --p pID --s 250`
+      - `/imagine prompt:a luxury perfume campaign --p mID --s 400`
+    - 排列组合
+      - `/imagine prompt:a {red, blue, gold} robot in a {forest, desert} --ar {1:1, 2:3}`
+    - 重复与随机种子
+      - `/imagine prompt:surreal floating island --seed 12345 --r 3`
+    - 平铺图案
+      - `/imagine prompt:botanical line-art pattern --tile --s 200`
+    - 图生视频
+      - `/imagine prompt:URL wind moves through the grass --video --motion low --bs 2`
+    - 循环视频
+      - `/imagine prompt:URL neon reflections ripple on water --video --motion low --loop`
+    - 指定尾帧
+      - `/imagine prompt:START_URL camera slowly approaches the doorway --video --end END_URL --motion low`
+
+  - 十四、66 篇文章覆盖清单
+    - Getting Started（1）
+      - Getting Started Guide
+    - Prompting Basics（5）
+      - Prompt Basics
+      - Modifying Your Creations
+      - Aspect Ratio
+      - Image Size & Resolution
+      - Art of Prompting
+    - Using Your Own Images（7）
+      - Video
+      - Image Prompts
+      - Style Reference
+      - Edit Model
+      - Omni Reference
+      - Describe
+      - Editor
+    - Using the Website（11）
+      - Website Overview（纯网页导航与入口操作未展开）
+      - Creating on Web（纯网页操作未展开）
+      - Organizing Your Creations（纯网页操作未展开）
+      - Using Folders（纯网页操作未展开）
+      - Draft & Conversational Modes
+      - Personalization
+      - Moodboards
+      - Style Creator
+      - Profiles（仅吸收公开性与 Profile 概念）
+      - Complete Tasks（仅吸收审美任务、个性化与 GPU 奖励概念）
+      - Transitioning to Web（网页迁移操作未展开）
+    - Midjourney Controls（20）
+      - Parameter List
+      - Chaos / Variety
+      - Legacy Features
+      - Multi-Prompts & Weights
+      - No
+      - Pan
+      - Permutations
+      - Quality
+      - Raw
+      - Remix
+      - Repeat
+      - Seeds
+      - Stylize
+      - Text Generation
+      - Tile
+      - Upscalers
+      - Variations
+      - Version
+      - Weird
+      - Zoom Out
+    - Using Discord（12）
+      - Web vs Discord
+      - Discord Quick Start
+      - Discord Overview
+      - Discord Direct Messages
+      - Add Midjourney to Your Discord Server
+      - Discord Command List
+      - Creation Settings in Discord
+      - Info Command
+      - Show Command
+      - Vary Region
+      - Blend Images in Discord
+      - Hosting Images in Discord
+    - Midjourney Policies（10）
+      - Terms of Service
+      - Community Guidelines
+      - Privacy Policy
+      - Cookie Policy（Cookie 分类与偏好管理操作未展开）
+      - Midjourney Trademark Policy
+      - Data Deletion and Privacy FAQ
+      - Purchase Order Terms and Conditions（采购条款未展开）
+      - AB2013 Documentation
+      - Public Summary of Training Content
+      - Content Authenticity
+
+  - 十五、关键官方入口
+    - [Documentation 总分类](https://docs.midjourney.com/hc/en-us/categories/32013335627533-Documentation)
+    - [Using Discord](https://docs.midjourney.com/hc/en-us/sections/32013439485197-Using-Discord)
+    - [Discord Command List](https://docs.midjourney.com/hc/en-us/articles/32894521590669-Discord-Command-List)
+    - [Parameter List](https://docs.midjourney.com/hc/en-us/articles/32859204029709-Parameter-List)
+    - [Version](https://docs.midjourney.com/hc/en-us/articles/32199405667853-Version)
+    - [Video](https://docs.midjourney.com/hc/en-us/articles/37460773864589-Video)
+    - [Community Guidelines](https://docs.midjourney.com/hc/en-us/articles/32013696484109-Community-Guidelines)
+    - [Terms of Service](https://docs.midjourney.com/hc/en-us/articles/32083055291277-Terms-of-Service)
